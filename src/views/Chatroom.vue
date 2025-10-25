@@ -105,13 +105,12 @@ const sendMessage = async () => {
   const payload = {
     message: {
       chatroom_id: parseInt(chatroomId.value),
-      user_id: 1, // TODO: nanti ambil dari auth
+      user_id: 1,
       content: newMessage.value,
     },
   };
 
   try {
-    // Optimistically render pesan langsung
     messages.value.push({
       id: Date.now(),
       user: { name: "You" },

@@ -1,18 +1,18 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import Chatroom from './Chatroom.vue'
+import { createRouter, createWebHistory } from "vue-router";
+import Register from "../src/views/Register.vue";
+import Login from "../src/views/Login.vue";
+import Chatroom from "../src/views/Chatroom.vue";
 
 const routes = [
-  {
-    path: '/chat/:id',
-    name: 'chatroom',
-    component: Chatroom,
-    props: true,
-  },
-]
+  { path: "/register", component: Register },
+  { path: "/login", component: Login },
+  { path: "/chat/:id", component: Chatroom },
+  { path: "/", redirect: "/login" }
+];
 
 const router = createRouter({
   history: createWebHistory(),
-  routes,
-})
+  routes
+});
 
-export default router
+export default router;
