@@ -139,9 +139,47 @@ const displayRoomName = (room) => {
   return room.name || "Unknown";
 };
 
+let socket = null;
+
+const connectToChatrooms = () => {
+  console.log("Connecting with user_id:", currentUser.value?.id);
+
+  socket = new WebSocket("ws://localhost:3000/cable");
+
+  socket.onopen = () => {
+    console.log("✅ Cable open, sending subscribe...");
+    socket.send(JSON.stringify({
+      command: "subscribe",
+      identifier: JSON.stringify({
+        channel: "ChatroomsChannel",
+        user_id: currentUser.value.id
+      })
+    }));
+  };
+
+  socket.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    console.log("📩 Cable data:", data);
+
+    if (data.type === "confirm_subscription") {
+      console.log("✅ Subscribed successfully to ChatroomsChannel");
+    }
+
+    if (data.message?.action === "new_chatroom") {
+      console.log("🆕 Received new chatroom:", data.message.chatroom);
+      chatrooms.value.push(data.message.chatroom);
+    }
+  };
+};
+
+
 onMounted(async () => {
   await fetchCurrentUser();
+  if (currentUser.value?.id) {
+    connectToChatrooms();
+  }
   await fetchChatrooms();
   await fetchUsers();
 });
+
 </script>

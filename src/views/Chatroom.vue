@@ -14,10 +14,16 @@
           <span>{{ msg.content }}</span>
         </div>
       </div>
+      <div v-if="typingUsers.length > 0" class="text-gray-500 text-sm mt-1 italic mb-2">
+        <template v-for="(user, index) in typingUsers" :key="user.id">
+          {{ user.name }}<span v-if="index < typingUsers.length - 1">, </span>
+        </template>
+        <span> is typing...</span>
+      </div>
 
       <form @submit.prevent="sendMessage" class="flex gap-2">
-        <input v-model="newMessage" type="text" placeholder="Tulis pesan..."
-          class="flex-1 border rounded-lg px-3 py-2" />
+        <input v-model="newMessage" type="text" placeholder="Tulis pesan..." class="flex-1 border rounded-lg px-3 py-2"
+          @input="handleTyping" />
         <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
           Send
         </button>
@@ -37,6 +43,9 @@ const messages = ref([]);
 const newMessage = ref("");
 const messageList = ref(null);
 const currentUser = ref(null);
+const typingUsers = ref([]);
+let typingTimeout = null;
+
 
 let socket = null;
 const router = useRouter();
@@ -69,27 +78,40 @@ const connectToChatroom = (id) => {
   socket.onmessage = (event) => {
     const data = JSON.parse(event.data);
 
-    if (data.type === "confirm_subscription") {
+    if (data.type === "confirm_subscription" || data.type === "ping") return;
+
+    const msg = data.message;
+    if (!msg) return;
+
+
+    if (msg.action === "typing") {
+      const { user_id, user_name } = msg;
+
+      if (user_id === currentUser.value.id) return;
+
+      if (!typingUsers.value.find(u => u.id === user_id)) {
+        typingUsers.value.push({ id: user_id, name: user_name });
+      }
       return;
     }
 
-    if (data.type === "ping") return;
+    if (msg.action === "stop_typing") {
+      const { user_id } = msg;
+      typingUsers.value = typingUsers.value.filter(u => u.id !== user_id);
+      return;
+    }
 
-    if (data.message) {
-      const msg = data.message;
 
+    if (msg.content) {
       if (msg.user.id === currentUser.value.id) {
-        messages.value.push({
-          ...msg,
-          user: { name: "You" },
-        });
+        messages.value.push({ ...msg, user: { name: "You" } });
       } else {
         messages.value.push(msg);
       }
-
       scrollToBottom();
     }
   };
+
 
 
   socket.onclose = () => {
@@ -158,6 +180,40 @@ onMounted(async () => {
   connectToChatroom(chatroomId.value);
 });
 
+const handleTyping = () => {
+  console.log("✍️ typing event sent");
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
+
+  socket.send(
+    JSON.stringify({
+      command: "message",
+      identifier: JSON.stringify({
+        channel: "MessagesChannel",
+        chatroom_id: parseInt(chatroomId.value),
+      }),
+      data: JSON.stringify({ action: "typing" }),
+    })
+  );
+
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => {
+    socket.send(
+      JSON.stringify({
+        command: "message",
+        identifier: JSON.stringify({
+          channel: "MessagesChannel",
+          chatroom_id: parseInt(chatroomId.value),
+        }),
+        data: JSON.stringify({ action: "stop_typing" }),
+      })
+    );
+  }, 2000);
+};
+const getUserNameById = (id) => {
+  const user = messages.value.find(msg => msg.user?.id === id)?.user;
+  console.log(messages)
+  return user ? user.name : `User ${id}`;
+};
 
 watch(
   () => route.params.id,
