@@ -1,6 +1,9 @@
 <template>
   <div class="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-6">
     <div class="bg-white shadow-md rounded-2xl w-full max-w-md p-4">
+      <p @click="goBack" class="text-blue-500 text-sm mb-2 cursor-pointer hover:underline hover:text-blue-700">
+        ← Back to Chat List
+      </p>
       <h2 class="text-2xl font-bold mb-4 text-center">
         💬 Chatroom #{{ chatroomId }}
       </h2>
@@ -25,7 +28,7 @@
 
 <script setup>
 import { ref, onMounted, watch, onBeforeUnmount, nextTick } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 
 const route = useRoute();
@@ -33,9 +36,14 @@ const chatroomId = ref(route.params.id);
 const messages = ref([]);
 const newMessage = ref("");
 const messageList = ref(null);
+const currentUser = ref(null);
 
 let socket = null;
+const router = useRouter();
 
+const goBack = () => {
+  router.push("/chatrooms");
+};
 const connectToChatroom = (id) => {
   if (socket) {
     socket.close();
@@ -46,7 +54,7 @@ const connectToChatroom = (id) => {
   socket.onopen = () => {
     console.log(`✅ Connected to ActionCable chatroom ${id}`);
 
-    // Subscribe ke MessagesChannel
+
     socket.send(
       JSON.stringify({
         command: "subscribe",
@@ -60,21 +68,24 @@ const connectToChatroom = (id) => {
 
   socket.onmessage = (event) => {
     const data = JSON.parse(event.data);
-    console.log("📩 Incoming from cable:", data);
 
     if (data.type === "confirm_subscription") {
-      console.log("✅ Subscription confirmed for chatroom", id);
       return;
     }
 
     if (data.type === "ping") return;
 
     if (data.message) {
-      messages.value.push({
-        id: Date.now(),
-        user: { name: "You" },
-        content: newMessage.value,
-      });
+      const msg = data.message;
+
+      if (msg.user.id === currentUser.value.id) {
+        messages.value.push({
+          ...msg,
+          user: { name: "You" },
+        });
+      } else {
+        messages.value.push(msg);
+      }
 
       scrollToBottom();
     }
@@ -92,35 +103,44 @@ const connectToChatroom = (id) => {
 const fetchMessages = async (id) => {
   try {
     const res = await axios.get(`http://localhost:3000/api/v1/chatrooms/${id}/messages`);
-    messages.value = res.data;
+    messages.value = res.data.map(msg => {
+      if (msg.user.id === currentUser.value.id) {
+        return { ...msg, user: { name: "You" } };
+      }
+      return msg;
+    });
     scrollToBottom();
   } catch (err) {
     console.error("Failed to fetch messages:", err);
   }
 };
 
+const fetchCurrentUser = async () => {
+  try {
+    const res = await axios.get("http://localhost:3000/api/v1/current_user", { withCredentials: true });
+    currentUser.value = res.data;
+  } catch (err) {
+    console.error("Failed to get current user:", err);
+  }
+};
+
 const sendMessage = async () => {
   if (!newMessage.value.trim()) return;
-
+  console.log(currentUser.value)
   const payload = {
     message: {
       chatroom_id: parseInt(chatroomId.value),
-      user_id: 1,
+      user_id: currentUser.value.id,
       content: newMessage.value,
     },
   };
 
   try {
-    messages.value.push({
-      id: Date.now(),
-      user: { name: "You" },
-      content: newMessage.value,
-    });
 
     scrollToBottom();
     newMessage.value = "";
-
-    await axios.post(`http://localhost:3000/api/v1/chatrooms/${chatroomId}/messages`, payload);
+    const id = Number(chatroomId.value.id ?? chatroomId.value);
+    await axios.post(`http://localhost:3000/api/v1/chatrooms/${id}/messages`, payload);
   } catch (err) {
     console.error("Failed to send message:", err);
   }
@@ -133,7 +153,11 @@ const scrollToBottom = async () => {
   }
 };
 
-onMounted(() => connectToChatroom(chatroomId.value));
+onMounted(async () => {
+  await fetchCurrentUser();
+  connectToChatroom(chatroomId.value);
+});
+
 
 watch(
   () => route.params.id,

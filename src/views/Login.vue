@@ -31,9 +31,17 @@ const login = async () => {
     }, { withCredentials: true });
 
     alert(`Welcome ${res.data.user.name}`);
-    router.push("/chat/1");
+
+    const chatrooms = await axios.get("http://localhost:3000/api/v1/chatrooms", { withCredentials: true });
+
+    if (chatrooms.data.length > 0) {
+      router.push("/chatrooms");
+    } else {
+      router.push("/users");
+    }
   } catch (err) {
     alert(err.response?.data?.errors?.join(", ") || "Failed to login");
   }
 };
+
 </script>
