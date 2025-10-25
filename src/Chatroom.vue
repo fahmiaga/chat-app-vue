@@ -70,7 +70,12 @@ const connectToChatroom = (id) => {
     if (data.type === "ping") return;
 
     if (data.message) {
-      messages.value.push(data.message);
+      messages.value.push({
+        id: Date.now(),
+        user: { name: "You" },
+        content: newMessage.value,
+      });
+
       scrollToBottom();
     }
   };
