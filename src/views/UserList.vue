@@ -1,13 +1,20 @@
 <template>
-  <div class="p-6">
-    <h2 class="text-xl font-bold mb-4">Pilih user untuk chat</h2>
-    <ul>
-      <li v-for="user in users" :key="user.id" class="mb-2">
-        <button @click="createChat(user.id)" class="bg-gray-200 px-3 py-2 rounded w-full text-left hover:bg-gray-300">
-          {{ user.name }} ({{ user.email }})
-        </button>
-      </li>
-    </ul>
+  <div class="min-h-screen bg-gray-100 p-6">
+    <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-md p-4">
+      <h2 class="text-xl font-bold mb-4">Select user to begin chat</h2>
+      <ul class="divide-y">
+        <li v-for="user in users" :key="user.id"
+          class="py-3 cursor-pointer hover:bg-gray-50 flex justify-between items-center" @click="createChat(user.id)">
+          <div class="flex items-center gap-2">
+            <UserAvatar :name="user.name" />
+            <span class="font-medium">{{ user.name }}</span>
+            <span class="text-sm text-gray-500 ml-2">
+              ({{ user.email }})
+            </span>
+          </div>
+        </li>
+      </ul>
+    </div>
   </div>
 </template>
 
@@ -15,6 +22,7 @@
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import axios from "axios";
+import UserAvatar from "@/components/UserAvatar.vue";
 
 const router = useRouter();
 const users = ref([]);

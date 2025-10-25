@@ -1,7 +1,12 @@
 <template>
   <div class="min-h-screen bg-gray-100 p-6">
     <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-md p-4">
-      <h2 class="text-2xl font-bold mb-4">💬 Chatrooms</h2>
+      <div class="w-full flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold mb-4">💬 Chatrooms</h2>
+        <button @click="router.push('users')" class="bg-blue-500 text-white px-3 py-2 rounded-lg hover:bg-blue-600">
+          User Lists
+        </button>
+      </div>
 
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-lg font-semibold">Your Chats</h3>
@@ -13,7 +18,8 @@
       <ul class="divide-y">
         <li v-for="room in chatrooms" :key="room.id"
           class="py-3 cursor-pointer hover:bg-gray-50 flex justify-between items-center" @click="goToChat(room.id)">
-          <div>
+          <div class="flex items-center gap-2">
+            <UserAvatar :name="displayRoomName(room)" />
             <span class="font-medium">{{ displayRoomName(room) }}</span>
             <span class="text-sm text-gray-500 ml-2">
               ({{ room.chat_type }})
@@ -59,6 +65,7 @@
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import axios from "axios";
+import UserAvatar from "@/components/UserAvatar.vue";
 
 const router = useRouter();
 const chatrooms = ref([]);
@@ -142,12 +149,10 @@ const displayRoomName = (room) => {
 let socket = null;
 
 const connectToChatrooms = () => {
-  console.log("Connecting with user_id:", currentUser.value?.id);
 
   socket = new WebSocket("ws://localhost:3000/cable");
 
   socket.onopen = () => {
-    console.log("✅ Cable open, sending subscribe...");
     socket.send(JSON.stringify({
       command: "subscribe",
       identifier: JSON.stringify({
@@ -159,14 +164,12 @@ const connectToChatrooms = () => {
 
   socket.onmessage = (event) => {
     const data = JSON.parse(event.data);
-    console.log("📩 Cable data:", data);
 
     if (data.type === "confirm_subscription") {
       console.log("✅ Subscribed successfully to ChatroomsChannel");
     }
 
     if (data.message?.action === "new_chatroom") {
-      console.log("🆕 Received new chatroom:", data.message.chatroom);
       chatrooms.value.push(data.message.chatroom);
     }
   };

@@ -35,7 +35,7 @@ const selectedUserIds = ref([]);
 const fetchUsers = async () => {
   try {
     const res = await axios.get("http://localhost:3000/api/v1/users", { withCredentials: true });
-    users.value = res.data.filter(u => !u.is_current_user); // exclude current user
+    users.value = res.data.filter(u => !u.is_current_user);
   } catch (err) {
     console.error("Failed to fetch users:", err);
   }

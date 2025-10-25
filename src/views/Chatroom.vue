@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-6">
-    <div class="bg-white shadow-md rounded-2xl w-full max-w-md p-4">
+    <div class="bg-white shadow-md rounded-2xl w-full max-w-xl p-4">
       <p @click="goBack" class="text-blue-500 text-sm mb-2 cursor-pointer hover:underline hover:text-blue-700">
         ← Back to Chat List
       </p>
@@ -8,12 +8,29 @@
         💬 Chatroom #{{ chatroomId }}
       </h2>
 
-      <div class="border rounded-lg h-80 overflow-y-auto p-3 bg-gray-50 mb-3" ref="messageList">
-        <div v-for="msg in messages" :key="msg.id" class="mb-2">
-          <strong>{{ msg.user?.name || "Unknown" }}:</strong>
-          <span>{{ msg.content }}</span>
+      <div class="border rounded-lg h-96 overflow-y-auto p-3 bg-gray-50 mb-3 flex flex-col space-y-2" ref="messageList">
+        <div v-for="msg in messages" :key="msg.id" :class="[
+          'flex',
+          msg.user_id === currentUser.id ? 'justify-end' : 'justify-start'
+        ]">
+          <div :class="[
+            'max-w-xs md:max-w-sm lg:max-w-md p-3 rounded-2xl shadow-sm',
+            msg.user_id === currentUser.id
+              ? 'bg-green-100 text-gray-800 rounded-br-none'
+              : 'bg-gray-200 text-gray-800 rounded-bl-none'
+          ]">
+
+            <div class="text-xs font-medium text-gray-500 mb-1" v-if="msg.user_id !== currentUser.id">
+              {{ msg.user?.name || "Unknown" }}
+            </div>
+
+            <div class="text-sm leading-snug">
+              {{ msg.content }}
+            </div>
+          </div>
         </div>
       </div>
+
       <div v-if="typingUsers.length > 0" class="text-gray-500 text-sm mt-1 italic mb-2">
         <template v-for="(user, index) in typingUsers" :key="user.id">
           {{ user.name }}<span v-if="index < typingUsers.length - 1">, </span>
@@ -22,8 +39,9 @@
       </div>
 
       <form @submit.prevent="sendMessage" class="flex gap-2">
-        <input v-model="newMessage" type="text" placeholder="Tulis pesan..." class="flex-1 border rounded-lg px-3 py-2"
-          @input="handleTyping" />
+        <textarea v-model="newMessage" placeholder="Write message..."
+          class="flex-1 border rounded-lg px-3 py-2 resize-none" rows="1" @input="handleTyping"
+          @keydown.enter.exact.prevent="sendMessage" @keydown.shift.enter.stop></textarea>
         <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
           Send
         </button>
@@ -103,13 +121,20 @@ const connectToChatroom = (id) => {
 
 
     if (msg.content) {
-      if (msg.user.id === currentUser.value.id) {
-        messages.value.push({ ...msg, user: { name: "You" } });
+      const senderId = msg.user_id || msg.user?.id;
+      if (Number(senderId) === Number(currentUser.value.id)) {
+        messages.value.push({
+          ...msg,
+          user_id: currentUser.value.id,
+          user: { name: "You" },
+        });
       } else {
         messages.value.push(msg);
       }
+
       scrollToBottom();
     }
+
   };
 
 
@@ -208,11 +233,6 @@ const handleTyping = () => {
       })
     );
   }, 2000);
-};
-const getUserNameById = (id) => {
-  const user = messages.value.find(msg => msg.user?.id === id)?.user;
-  console.log(messages)
-  return user ? user.name : `User ${id}`;
 };
 
 watch(
