@@ -5,7 +5,7 @@
       <form @submit.prevent="login" class="flex flex-col gap-3">
         <input v-model="email" placeholder="Email" type="email" class="border p-2 rounded" />
         <input v-model="password" placeholder="Password" type="password" class="border p-2 rounded" />
-        <button type="submit" class="bg-green-500 text-white py-2 rounded hover:bg-green-600">Login</button>
+        <button type="submit" class="bg-blue-500 text-white py-2 rounded hover:bg-blue-600">Login</button>
       </form>
       <p class="mt-3 text-sm">
         Don't have an account? <router-link to="/register" class="text-blue-500">Register</router-link>
@@ -17,7 +17,7 @@
 <script setup>
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import axios from "axios";
+import api from '@/utils/api.js';
 
 const router = useRouter();
 const email = ref("");
@@ -25,14 +25,15 @@ const password = ref("");
 
 const login = async () => {
   try {
-    const res = await axios.post("http://localhost:3000/api/v1/login", {
+    const res = await api.post("/login", {
       email: email.value,
       password: password.value
-    }, { withCredentials: true });
+    });
 
     alert(`Welcome ${res.data.user.name}`);
 
-    const chatrooms = await axios.get("http://localhost:3000/api/v1/chatrooms", { withCredentials: true });
+    const chatrooms = await api.get("/chatrooms");
+    console.log(chatrooms)
 
     if (chatrooms.data.length > 0) {
       router.push("/chatrooms");
@@ -40,6 +41,7 @@ const login = async () => {
       router.push("/users");
     }
   } catch (err) {
+    console.log(err)
     alert(err.response?.data?.errors?.join(", ") || "Failed to login");
   }
 };

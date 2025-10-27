@@ -25,7 +25,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import axios from "axios";
+import api from '@/utils/api.js';
 
 const router = useRouter();
 const chatName = ref("");
@@ -34,7 +34,7 @@ const selectedUserIds = ref([]);
 
 const fetchUsers = async () => {
   try {
-    const res = await axios.get("http://localhost:3000/api/v1/users", { withCredentials: true });
+    const res = await api.get("/users", { withCredentials: true });
     users.value = res.data.filter(u => !u.is_current_user);
   } catch (err) {
     console.error("Failed to fetch users:", err);
@@ -53,7 +53,7 @@ const createGroupChat = async () => {
       user_ids: selectedUserIds.value,
     };
 
-    const res = await axios.post("http://localhost:3000/api/v1/chatrooms", payload, { withCredentials: true });
+    const res = await api.post("/chatrooms", payload, { withCredentials: true });
 
     alert(`Group chat "${res.data.name}" created!`);
     router.push(`/chat/${res.data.id}`);

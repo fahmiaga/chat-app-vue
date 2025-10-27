@@ -21,19 +21,19 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import axios from "axios";
+import api from '@/utils/api.js';
 import UserAvatar from "@/components/UserAvatar.vue";
 
 const router = useRouter();
 const users = ref([]);
 
 onMounted(async () => {
-  const res = await axios.get("http://localhost:3000/api/v1/users");
+  const res = await api.get("/users");
   users.value = res.data;
 });
 
 const createChat = async (userId) => {
-  const res = await axios.post("http://localhost:3000/api/v1/chatrooms/personal", { user_id: userId });
+  const res = await api.post("/chatrooms/personal", { user_id: userId });
   router.push(`/chat/${res.data.id}`);
 };
 </script>

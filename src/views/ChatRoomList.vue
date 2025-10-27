@@ -64,7 +64,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import axios from "axios";
+import api from '@/utils/api.js';
 import UserAvatar from "@/components/UserAvatar.vue";
 
 const router = useRouter();
@@ -76,21 +76,21 @@ const groupName = ref("");
 const selectedUserIds = ref([]);
 
 const fetchCurrentUser = async () => {
-  const res = await axios.get("http://localhost:3000/api/v1/current_user", {
+  const res = await api.get("/current_user", {
     withCredentials: true,
   });
   currentUser.value = res.data;
 };
 
 const fetchChatrooms = async () => {
-  const res = await axios.get("http://localhost:3000/api/v1/chatrooms", {
+  const res = await api.get("/chatrooms", {
     withCredentials: true,
   });
   chatrooms.value = res.data;
 };
 
 const fetchUsers = async () => {
-  const res = await axios.get("http://localhost:3000/api/v1/users", {
+  const res = await api.get("/users", {
     withCredentials: true,
   });
   users.value = res.data;
@@ -111,8 +111,8 @@ const createGroup = async () => {
   };
 
   try {
-    const res = await axios.post(
-      "http://localhost:3000/api/v1/chatrooms",
+    const res = await api.post(
+      "/chatrooms",
       payload,
       { withCredentials: true }
     );
@@ -150,7 +150,8 @@ let socket = null;
 
 const connectToChatrooms = () => {
 
-  socket = new WebSocket("ws://localhost:3000/cable");
+  // socket = new WebSocket("ws://localhost:3000/cable");
+  socket = new WebSocket("wss://chat-app-production-5749.up.railway.app/cable");
 
   socket.onopen = () => {
     socket.send(JSON.stringify({

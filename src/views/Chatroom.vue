@@ -53,7 +53,7 @@
 <script setup>
 import { ref, onMounted, watch, onBeforeUnmount, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import axios from "axios";
+import api from '@/utils/api.js';
 
 const route = useRoute();
 const chatroomId = ref(route.params.id);
@@ -76,7 +76,9 @@ const connectToChatroom = (id) => {
     socket.close();
   }
 
-  socket = new WebSocket("ws://localhost:3000/cable");
+  // socket = new WebSocket("ws://localhost:3000/cable");
+  socket = new WebSocket("wss://chat-app-production-5749.up.railway.app/cable");
+
 
   socket.onopen = () => {
     console.log(`✅ Connected to ActionCable chatroom ${id}`);
@@ -149,7 +151,7 @@ const connectToChatroom = (id) => {
 
 const fetchMessages = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:3000/api/v1/chatrooms/${id}/messages`);
+    const res = await api.get(`/chatrooms/${id}/messages`);
     messages.value = res.data.map(msg => {
       if (msg.user.id === currentUser.value.id) {
         return { ...msg, user: { name: "You" } };
@@ -164,7 +166,7 @@ const fetchMessages = async (id) => {
 
 const fetchCurrentUser = async () => {
   try {
-    const res = await axios.get("http://localhost:3000/api/v1/current_user", { withCredentials: true });
+    const res = await api.get("/current_user", { withCredentials: true });
     currentUser.value = res.data;
   } catch (err) {
     console.error("Failed to get current user:", err);
@@ -187,7 +189,7 @@ const sendMessage = async () => {
     scrollToBottom();
     newMessage.value = "";
     const id = Number(chatroomId.value.id ?? chatroomId.value);
-    await axios.post(`http://localhost:3000/api/v1/chatrooms/${id}/messages`, payload);
+    await api.post(`/chatrooms/${id}/messages`, payload);
   } catch (err) {
     console.error("Failed to send message:", err);
   }
